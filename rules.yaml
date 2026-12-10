@@ -1,0 +1,76 @@
+# Detection rules. Each rule is evaluated per time window (log timestamps, tumbling windows).
+# Severity: P1 = critical / outage, P2 = major degradation, P3 = minor degradation, P4 = low / informational.
+window_minutes: 5
+# A rule that fires again within this many minutes of an active incident's last sighting is added to
+# that incident; later recurrences open a new incident.
+incident_grouping_minutes: 30
+
+rules:
+  - id: database_errors
+    title: Database connectivity failure
+    severity: P1
+    metric: category_count        # number of ERROR events classified as DATABASE
+    category: DATABASE
+    threshold: 3
+    runbook: RB-001
+
+  - id: server_error_rate
+    title: Elevated 5xx error rate
+    severity: P2
+    metric: status_rate           # share of requests with status in [status_min, status_max]
+    status_min: 500
+    status_max: 599
+    threshold: 0.05
+    min_requests: 20
+    suppressed_by: [database_errors]   # 5xx caused by a DB outage is a symptom, not a separate incident
+    runbook: RB-002
+
+  - id: slow_responses
+    title: Slow API responses (p95 latency)
+    severity: P3
+    metric: p95_duration_ms
+    threshold: 2000
+    min_requests: 20
+    suppressed_by: [database_errors]   # requests wait on DB connection timeouts during an outage
+    runbook: RB-003
+
+  - id: auth_failures
+    title: Spike in failed logins (401/429)
+    severity: P3
+    metric: status_count
+    statuses: [401, 429]               # wrong password + account locked out
+    threshold: 15
+    runbook: RB-004
+
+  - id: client_error_rate
+    title: High client error rate (4xx)
+    severity: P4
+    metric: status_rate
+    status_min: 400
+    status_max: 499
+    threshold: 0.30
+    min_requests: 20
+    exclude_statuses: [401, 429]       # failed logins and lockouts are covered by auth_failures
+    suppressed_by: [auth_failures]
+    runbook: RB-006
+
+# Thresholds on metrics scraped from the application's Prometheus endpoint
+# (Spring Boot: /actuator/prometheus). Enabled when MONITOR_METRICS_URL is set.
+metric_rules:
+  - id: db_pool_saturation
+    title: Database connection pool saturated
+    severity: P2
+    metric: hikaricp_connections_pending   # threads waiting for a DB connection
+    aggregate: sum
+    threshold: 5
+    for_checks: 2
+    runbook: RB-001
+
+  - id: high_cpu
+    title: High CPU usage on the API
+    severity: P3
+    metric: process_cpu_usage              # 0.0 - 1.0
+    aggregate: max
+    threshold: 0.9
+    for_checks: 3
+    runbook: RB-003

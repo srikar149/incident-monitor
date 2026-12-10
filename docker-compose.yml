@@ -1,0 +1,20 @@
+# Runs the monitor next to the Claims Management System.
+# Start the claims app first (its docker compose writes logs to ../claims-management-system/logs).
+services:
+  monitor:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      MONITOR_LOG_PATH: /logs/claims-app.log
+      MONITOR_HEALTH_URL: http://host.docker.internal:8080/actuator/health
+      MONITOR_SCAN_INTERVAL_SECONDS: "30"
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    volumes:
+      - ${CLAIMS_LOG_DIR:-../claims-management-system/logs}:/logs:ro
+      - monitor-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  monitor-data:

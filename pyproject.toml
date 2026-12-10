@@ -1,0 +1,18 @@
+[project]
+name = "incident-monitor"
+version = "2.1.0"
+description = "Production-support tool: detects incidents from application logs and health checks"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning:starlette.*"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/asgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
