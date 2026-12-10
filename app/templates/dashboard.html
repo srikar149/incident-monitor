@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Monitor | claims-api</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182839'/%3E%3Cpath d='M4 18h6l3-8 5 14 3-9 2 3h5' fill='none' stroke='%2362C6F2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script src="/static/chart.umd.js" defer></script>  <!-- Chart.js 4.4.6 (MIT), bundled for offline use -->
+  <script src="/static/dashboard.js" defer></script>
+</head>
+<body data-window-minutes="{{ window_minutes }}">
+  <a class="skip" href="#queue">Skip to incidents</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 18h6l3-8 5 14 3-9 2 3h5" /></svg>
+      <div>
+        <h1>Incident Monitor</h1>
+        <p class="target">Watching <strong>claims-api</strong></p>
+      </div>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">
+      <span class="pulse" aria-hidden="true"></span><span id="status-text">Connecting…</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="updated" id="updated"></span>
+      <button class="ghost" id="refresh" type="button" title="Refresh now (R)">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="timeline-title">
+      <div class="hero-head">
+        <h2 id="timeline-title">What happened, and when</h2>
+        <p class="hint" id="timeline-range"></p>
+      </div>
+      <div class="timeline" id="timeline" aria-describedby="timeline-help"></div>
+      <p class="sr-only" id="timeline-help">Each bar is an incident, placed by the log time it was first and last seen. Select a bar to open it.</p>
+
+      <div class="empty" id="empty" hidden>
+        <svg viewBox="0 0 120 40" aria-hidden="true"><path d="M2 26h20l6-14 10 24 7-18 5 8h16l5-10 8 16 6-8h33" /></svg>
+        <h3>No log data analyzed yet</h3>
+        <p>Load the sample day to see four simulated production incidents, or drop an application log anywhere on this panel.</p>
+        <div class="empty-actions">
+          <button class="primary" type="button" data-action="load-sample">Load sample incidents</button>
+          <button class="ghost" type="button" data-action="pick-file">Upload a log file</button>
+        </div>
+      </div>
+      <div class="dropveil" id="dropveil" hidden><span>Drop the log file to analyze it</span></div>
+    </section>
+
+    <section class="readouts" aria-label="Incident summary" id="readouts"></section>
+
+    <section class="workspace">
+      <div class="queue" id="queue" tabindex="-1" aria-labelledby="queue-title">
+        <div class="queue-head">
+          <h2 id="queue-title">Incidents</h2>
+          <div class="segmented" role="tablist" aria-label="Filter incidents" id="filters">
+            <button role="tab" type="button" data-filter="active" aria-selected="true">Active <span data-count="active"></span></button>
+            <button role="tab" type="button" data-filter="resolved" aria-selected="false">Resolved <span data-count="resolved"></span></button>
+            <button role="tab" type="button" data-filter="all" aria-selected="false">All <span data-count="all"></span></button>
+          </div>
+        </div>
+        <ol class="incident-list" id="incident-list" aria-live="polite"></ol>
+      </div>
+
+      <article class="detail" id="detail" aria-live="polite">
+        <div class="detail-empty">
+          <p>Select an incident to see its evidence, runbook and response timeline.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="lower">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Response time</h2>
+          <p class="hint">p95 latency per window. The dashed line is the alert threshold.</p>
+        </div>
+        <div class="chart-box"><canvas id="latency" aria-label="p95 latency chart" role="img"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Detection rules</h2>
+          <p class="hint">Loaded from <code>rules.yaml</code>. Select a runbook to read it.</p>
+        </div>
+        <table class="rules" id="rules"><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel add-data">
+      <div>
+        <h2>Add log data</h2>
+        <p class="hint">Analyze an application log now, or point the monitor at a live log with <code>MONITOR_LOG_PATH</code>.</p>
+      </div>
+      <div class="add-actions">
+        <button class="ghost" type="button" data-action="load-sample">Load sample incidents</button>
+        <button class="primary" type="button" data-action="pick-file">Upload a log file</button>
+        <input type="file" id="file" accept=".log,.txt" hidden>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Incident Monitor 2.0</span>
+    <a href="/docs">API docs</a>
+    <a href="/metrics">Prometheus metrics</a>
+  </footer>
+
+  <dialog id="runbook-dialog" aria-labelledby="runbook-dialog-title">
+    <div class="dialog-head">
+      <h2 id="runbook-dialog-title">Runbook</h2>
+      <button class="ghost" type="button" data-action="close-dialog">Close</button>
+    </div>
+    <div class="markdown" id="runbook-dialog-body"></div>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>
